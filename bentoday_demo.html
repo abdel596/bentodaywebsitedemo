@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bentoday — Бенто-торты · Алматы</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Outfit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:#0C0709;color:#F5EEF0;font-family:'Outfit',sans-serif;font-weight:300;overflow-x:hidden;cursor:none;}
+
+/* CURSOR */
+.cursor{position:fixed;width:10px;height:10px;background:#F2A7BE;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .3s,height .3s;}
+.cursor-ring{position:fixed;width:36px;height:36px;border:1px solid rgba(242,167,190,0.5);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:left .1s ease-out,top .1s ease-out,width .3s,height .3s;}
+
+/* CANVAS */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+/* GRAIN OVERLAY */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");opacity:0.4;pointer-events:none;z-index:1;}
+
+/* HEADER */
+header{position:fixed;top:0;left:0;right:0;z-index:100;padding:22px 64px;display:flex;justify-content:space-between;align-items:center;transition:all .4s;}
+header.scrolled{background:rgba(12,7,9,0.94);backdrop-filter:blur(24px);padding:14px 64px;border-bottom:1px solid rgba(242,167,190,0.07);}
+.logo{font-family:'Cormorant',serif;font-size:22px;font-weight:300;letter-spacing:3px;color:#F5EEF0;position:relative;z-index:1;text-decoration:none;}
+.logo em{font-style:italic;color:#F2A7BE;}
+nav{display:flex;gap:40px;list-style:none;position:relative;z-index:1;}
+nav a{color:rgba(245,238,240,0.4);text-decoration:none;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;transition:color .3s;}
+nav a:hover{color:#F2A7BE;}
+.hcta{background:transparent;border:1px solid rgba(242,167,190,0.35);color:#F2A7BE;padding:10px 26px;font-family:'Outfit',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:none;transition:all .3s;text-decoration:none;position:relative;z-index:1;}
+.hcta:hover{background:rgba(242,167,190,0.08);border-color:#F2A7BE;}
+
+/* HERO */
+.hero{min-height:100vh;position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;}
+.hero-left{display:flex;flex-direction:column;justify-content:center;padding:140px 64px 80px;position:relative;}
+.hero-right{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+
+/* Big decorative text background */
+.hero-deco-text{position:absolute;font-family:'Cormorant',serif;font-style:italic;font-size:280px;font-weight:700;line-height:1;color:rgba(242,167,190,0.025);white-space:nowrap;pointer-events:none;top:50%;transform:translateY(-50%);right:-40px;letter-spacing:-10px;}
+
+.hero-tag{display:inline-flex;align-items:center;gap:12px;margin-bottom:32px;opacity:0;animation:fadeUp 1s .4s forwards;}
+.hero-tag-line{width:32px;height:1px;background:rgba(242,167,190,0.4);}
+.hero-tag-text{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:rgba(242,167,190,0.5);}
+
+.hero-title{font-family:'Cormorant',serif;font-size:clamp(64px,8vw,110px);font-weight:300;line-height:.88;letter-spacing:-1px;margin-bottom:10px;opacity:0;animation:fadeUp 1.2s .6s forwards;}
+.hero-title em{font-style:italic;background:linear-gradient(135deg,#F2A7BE,#E8D0D8,#F2A7BE);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradShift 5s ease infinite;}
+@keyframes gradShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+.hero-subtitle{font-family:'Cormorant',serif;font-style:italic;font-size:clamp(14px,2vw,18px);color:rgba(242,167,190,0.3);letter-spacing:3px;margin-bottom:24px;opacity:0;animation:fadeUp 1s .7s forwards;}
+.hero-desc{font-size:15px;color:rgba(245,238,240,0.4);line-height:1.9;max-width:400px;margin-bottom:44px;opacity:0;animation:fadeUp 1s .8s forwards;font-weight:200;}
+
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;opacity:0;animation:fadeUp 1s .9s forwards;margin-bottom:56px;}
+.btn-p{background:linear-gradient(135deg,rgba(242,167,190,0.15),rgba(242,167,190,0.05));border:1px solid rgba(242,167,190,0.35);color:#F2A7BE;padding:15px 40px;font-family:'Outfit',sans-serif;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;cursor:none;text-decoration:none;display:inline-block;transition:all .4s;position:relative;overflow:hidden;}
+.btn-p::after{content:'';position:absolute;inset:0;background:rgba(242,167,190,0.08);opacity:0;transition:opacity .3s;}
+.btn-p:hover::after{opacity:1;}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(242,167,190,0.12);}
+.btn-s{background:transparent;border:1px solid rgba(245,238,240,0.1);color:rgba(245,238,240,0.35);padding:15px 40px;font-family:'Outfit',sans-serif;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;cursor:none;text-decoration:none;display:inline-block;transition:all .4s;}
+.btn-s:hover{border-color:rgba(245,238,240,0.25);color:rgba(245,238,240,0.7);transform:translateY(-2px);}
+
+.hero-nums{display:flex;gap:40px;opacity:0;animation:fadeUp 1s 1s forwards;}
+.hero-num-val{font-family:'Cormorant',serif;font-size:40px;font-weight:300;color:#F2A7BE;line-height:1;}
+.hero-num-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,238,240,0.2);margin-top:4px;}
+
+/* Hero right visual */
+.hero-visual-wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+.hero-big-circle{width:420px;height:420px;border-radius:50%;border:1px solid rgba(242,167,190,0.08);position:relative;display:flex;align-items:center;justify-content:center;animation:rotateSlow 30s linear infinite;}
+.hero-big-circle::before{content:'';position:absolute;inset:20px;border-radius:50%;border:1px solid rgba(242,167,190,0.05);}
+.hero-big-circle::after{content:'';position:absolute;inset:60px;border-radius:50%;background:radial-gradient(circle,rgba(242,167,190,0.08) 0%,transparent 70%);}
+@keyframes rotateSlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.hero-inner-content{position:absolute;text-align:center;z-index:2;}
+.hero-big-glyph{font-family:'Cormorant',serif;font-style:italic;font-size:200px;font-weight:300;line-height:.85;background:linear-gradient(180deg,rgba(242,167,190,.5),rgba(242,167,190,.08));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:glyph 5s ease-in-out infinite;}
+@keyframes glyph{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.hero-orbit-dot{position:absolute;width:6px;height:6px;border-radius:50%;background:#F2A7BE;box-shadow:0 0 12px rgba(242,167,190,0.6);}
+.orbit-1{top:-3px;left:50%;transform:translateX(-50%);}
+.orbit-2{bottom:-3px;left:50%;transform:translateX(-50%);}
+.orbit-3{left:-3px;top:50%;transform:translateY(-50%);}
+.orbit-4{right:-3px;top:50%;transform:translateY(-50%);}
+
+.scroll-line-wrap{position:absolute;bottom:48px;left:64px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;opacity:0;animation:fadeUp 1s 1.4s forwards;}
+.scroll-line{width:1px;height:56px;background:linear-gradient(to bottom,rgba(242,167,190,.4),transparent);animation:scrollAnim 2s ease-in-out infinite;}
+@keyframes scrollAnim{0%,100%{opacity:.4;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.1)}}
+.scroll-text{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:rgba(245,238,240,.15);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+
+/* MARQUEE */
+.marquee-bar{position:relative;z-index:1;overflow:hidden;padding:18px 0;border-top:1px solid rgba(242,167,190,0.06);border-bottom:1px solid rgba(242,167,190,0.06);}
+.mq-track{display:flex;animation:marquee 28s linear infinite;white-space:nowrap;}
+.mq-item{font-family:'Cormorant',serif;font-style:italic;font-size:18px;color:rgba(242,167,190,0.3);padding:0 40px;white-space:nowrap;}
+.mq-dot{color:rgba(242,167,190,0.12);}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* SECTION COMMON */
+section{position:relative;z-index:1;}
+.s-eyebrow{font-size:10px;letter-spacing:5px;text-transform:uppercase;color:rgba(242,167,190,0.4);margin-bottom:16px;display:flex;align-items:center;gap:14px;}
+.s-eyebrow::after{content:'';width:32px;height:1px;background:rgba(242,167,190,0.2);}
+.s-title{font-family:'Cormorant',serif;font-size:clamp(44px,6.5vw,80px);font-weight:300;line-height:.9;color:#F5EEF0;margin-bottom:14px;}
+.s-title em{font-style:italic;color:#F2A7BE;}
+
+/* BENTO SECTION */
+.bento-sec{padding:120px 64px;background:rgba(255,255,255,0.005);}
+.bento-intro{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:end;margin-bottom:80px;}
+.bento-intro-text{font-size:15px;color:rgba(245,238,240,0.35);line-height:1.9;max-width:360px;font-weight:200;align-self:end;}
+
+.bento-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(242,167,190,0.06);}
+.bento-card{background:#0C0709;padding:60px 40px 48px;position:relative;overflow:hidden;cursor:none;transition:background .4s;}
+.bento-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,rgba(242,167,190,0),transparent);transition:background .4s;}
+.bento-card:hover{background:rgba(242,167,190,0.025);}
+.bento-card:hover::before{background:linear-gradient(to right,transparent,rgba(242,167,190,0.5),transparent);}
+.bento-card-num{position:absolute;top:28px;right:32px;font-family:'Cormorant',serif;font-size:11px;color:rgba(242,167,190,0.2);letter-spacing:2px;}
+.bento-card-bg-letter{position:absolute;bottom:-20px;right:-10px;font-family:'Cormorant',serif;font-style:italic;font-size:160px;font-weight:700;color:rgba(242,167,190,0.03);line-height:1;pointer-events:none;transition:color .4s;}
+.bento-card:hover .bento-card-bg-letter{color:rgba(242,167,190,0.06);}
+.bento-img-wrap{width:140px;height:140px;border-radius:50%;overflow:hidden;margin:0 auto 32px;position:relative;border:1px solid rgba(242,167,190,0.1);}
+.bento-img-wrap img{width:100%;height:100%;object-fit:cover;filter:brightness(.85) saturate(.8);transition:all .4s;}
+.bento-card:hover .bento-img-wrap img{filter:brightness(.95) saturate(1);}
+.bento-img-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(242,167,190,0.08),transparent 70%);font-family:'Cormorant',serif;font-style:italic;font-size:48px;color:rgba(242,167,190,0.15);}
+.bento-name{font-family:'Cormorant',serif;font-size:26px;font-weight:300;color:#F5EEF0;margin-bottom:6px;text-align:center;}
+.bento-weight{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:rgba(245,238,240,0.2);margin-bottom:24px;text-align:center;}
+.bento-divider{width:32px;height:1px;background:rgba(242,167,190,0.2);margin:0 auto 24px;}
+.bento-price{font-family:'Cormorant',serif;font-size:44px;font-weight:300;color:#F2A7BE;text-align:center;line-height:1;}
+.bento-price-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(242,167,190,0.3);text-align:center;margin-top:6px;}
+.love-tag{display:inline-block;border:1px solid rgba(242,167,190,0.25);color:rgba(242,167,190,0.5);font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;margin-bottom:16px;}
+
+/* CAKES SECTION */
+.cakes-sec{padding:120px 64px;border-top:1px solid rgba(242,167,190,0.06);}
+.cakes-header{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:end;margin-bottom:80px;}
+.cakes-header-right{font-size:14px;color:rgba(245,238,240,0.3);line-height:1.9;font-weight:200;max-width:340px;align-self:end;}
+
+.cakes-list{}
+.cake-item{display:grid;grid-template-columns:40px 1fr auto auto;align-items:center;gap:32px;padding:32px 0;border-bottom:1px solid rgba(242,167,190,0.05);cursor:none;position:relative;transition:all .3s;overflow:hidden;}
+.cake-item::before{content:'';position:absolute;left:-64px;right:-64px;top:0;bottom:0;background:rgba(242,167,190,0.02);opacity:0;transition:opacity .3s;}
+.cake-item:first-child{border-top:1px solid rgba(242,167,190,0.05);}
+.cake-item:hover::before{opacity:1;}
+.cake-item:hover .cake-item-name{color:#F2A7BE;}
+.cake-item:hover .cake-item-arrow{opacity:1;transform:translateX(4px);}
+.cake-item-num{font-family:'Cormorant',serif;font-size:13px;color:rgba(242,167,190,0.2);letter-spacing:1px;}
+.cake-item-name{font-family:'Cormorant',serif;font-size:36px;font-weight:300;color:rgba(245,238,240,0.75);transition:color .3s;line-height:1;}
+.cake-item-price{font-family:'Cormorant',serif;font-size:24px;font-weight:300;color:rgba(242,167,190,0.6);white-space:nowrap;}
+.cake-item-arrow{color:rgba(242,167,190,0.3);font-size:20px;opacity:0;transition:all .3s;}
+
+/* FEATURES STRIP */
+.features-strip{padding:80px 64px;border-top:1px solid rgba(242,167,190,0.06);border-bottom:1px solid rgba(242,167,190,0.06);display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(242,167,190,0.04);position:relative;z-index:1;}
+.feat-block{background:#0C0709;padding:44px 32px;transition:background .3s;}
+.feat-block:hover{background:rgba(242,167,190,0.02);}
+.feat-icon{font-size:20px;margin-bottom:18px;opacity:.5;}
+.feat-title{font-family:'Cormorant',serif;font-size:20px;font-weight:300;color:#F5EEF0;margin-bottom:8px;}
+.feat-text{font-size:12px;color:rgba(245,238,240,0.3);line-height:1.7;font-weight:200;}
+
+/* ABOUT */
+.about-sec{padding:140px 64px;}
+.about-inner{display:grid;grid-template-columns:1fr 1fr;gap:120px;align-items:center;}
+.about-visual{position:relative;height:560px;}
+.about-orb{position:absolute;border-radius:50%;pointer-events:none;}
+.orb-main{width:360px;height:360px;top:50%;left:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 40% 40%,rgba(242,167,190,0.12),rgba(242,167,190,0.02) 60%,transparent);border:1px solid rgba(242,167,190,0.07);animation:orbPulse 6s ease-in-out infinite;}
+.orb-sm1{width:160px;height:160px;top:10%;left:10%;background:radial-gradient(circle,rgba(242,167,190,0.07),transparent 70%);animation:orbPulse 8s ease-in-out infinite 1s;}
+.orb-sm2{width:120px;height:120px;bottom:10%;right:10%;background:radial-gradient(circle,rgba(242,167,190,0.05),transparent 70%);animation:orbPulse 7s ease-in-out infinite 2s;}
+@keyframes orbPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.6}50%{transform:translate(-50%,-50%) scale(1.06);opacity:1}}
+.orb-sm1,.orb-sm2{animation:float2 7s ease-in-out infinite;}
+@keyframes float2{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.about-big-char{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Cormorant',serif;font-style:italic;font-size:240px;font-weight:300;line-height:.85;background:linear-gradient(180deg,rgba(242,167,190,0.45),rgba(242,167,190,0.04));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;z-index:2;animation:charFloat 6s ease-in-out infinite;}
+@keyframes charFloat{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-14px)}}
+.about-shadow{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);width:200px;height:20px;background:radial-gradient(ellipse,rgba(242,167,190,0.15),transparent 70%);filter:blur(8px);animation:shadowPulse 6s ease-in-out infinite;}
+@keyframes shadowPulse{0%,100%{width:200px;opacity:.5}50%{width:160px;opacity:.25}}
+
+.about-quote{font-family:'Cormorant',serif;font-style:italic;font-size:clamp(22px,3vw,32px);font-weight:300;color:rgba(245,238,240,0.5);line-height:1.4;margin:28px 0 36px;border-left:2px solid rgba(242,167,190,0.2);padding-left:24px;}
+.about-desc{font-size:14px;color:rgba(245,238,240,0.3);line-height:2;margin-bottom:44px;font-weight:200;}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.about-stat-card{border:1px solid rgba(242,167,190,0.08);padding:24px;background:rgba(242,167,190,0.02);}
+.about-stat-n{font-family:'Cormorant',serif;font-size:42px;font-weight:300;color:#F2A7BE;line-height:1;margin-bottom:4px;}
+.about-stat-l{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,238,240,0.2);}
+
+/* CONTACT */
+.contact-sec{padding:140px 64px;text-align:center;position:relative;overflow:hidden;}
+.contact-bg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Cormorant',serif;font-style:italic;font-size:clamp(80px,18vw,240px);font-weight:700;color:rgba(242,167,190,0.02);white-space:nowrap;pointer-events:none;z-index:0;letter-spacing:-5px;}
+.contact-inner{position:relative;z-index:1;}
+.contact-tag{display:inline-flex;align-items:center;gap:12px;margin-bottom:28px;}
+.contact-tag-line{width:32px;height:1px;background:rgba(242,167,190,0.2);}
+.contact-tag-text{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:rgba(242,167,190,0.4);}
+.contact-title{font-family:'Cormorant',serif;font-size:clamp(56px,10vw,130px);font-weight:300;line-height:.88;color:#F5EEF0;margin-bottom:20px;}
+.contact-title em{font-style:italic;color:#F2A7BE;}
+.contact-sub{font-size:14px;color:rgba(245,238,240,0.25);margin-bottom:48px;letter-spacing:1px;font-weight:200;}
+.contact-phone{font-family:'Cormorant',serif;font-size:clamp(32px,5vw,60px);font-weight:300;color:rgba(242,167,190,0.7);text-decoration:none;display:block;margin-bottom:48px;letter-spacing:2px;transition:color .3s;}
+.contact-phone:hover{color:#F2A7BE;}
+.contact-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+.btn-wa{background:#25D366;color:#fff;border:none;padding:15px 40px;font-family:'Outfit',sans-serif;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;cursor:none;transition:all .3s;display:inline-flex;align-items:center;gap:10px;text-decoration:none;}
+.btn-wa:hover{background:#1ebe5d;transform:translateY(-2px);box-shadow:0 12px 32px rgba(37,211,102,0.2);}
+
+/* FOOTER */
+footer{padding:36px 64px;border-top:1px solid rgba(242,167,190,0.06);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;position:relative;z-index:1;}
+.f-logo{font-family:'Cormorant',serif;font-size:18px;font-weight:300;letter-spacing:2px;color:rgba(245,238,240,0.3);}
+.f-logo em{font-style:italic;color:rgba(242,167,190,0.4);}
+.f-links{display:flex;gap:28px;}
+.f-links a{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,238,240,0.18);text-decoration:none;transition:color .3s;}
+.f-links a:hover{color:rgba(242,167,190,0.5);}
+.f-copy{font-size:10px;color:rgba(245,238,240,0.12);letter-spacing:1px;}
+
+/* FLOAT WA */
+.float-wa{position:fixed;bottom:28px;right:28px;width:52px;height:52px;background:#25D366;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;z-index:200;text-decoration:none;box-shadow:0 8px 28px rgba(37,211,102,0.3);animation:waF 3s ease-in-out infinite;cursor:none;}
+@keyframes waF{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .9s ease,transform .9s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+.rd1{transition-delay:.1s}.rd2{transition-delay:.2s}.rd3{transition-delay:.3s}.rd4{transition-delay:.4s}.rd5{transition-delay:.5s}
+
+@media(max-width:1024px){
+  header{padding:16px 24px;}
+  nav{display:none;}
+  .hero{grid-template-columns:1fr;}
+  .hero-right{display:none;}
+  .hero-left{padding:100px 24px 60px;}
+  .bento-sec,.cakes-sec,.about-sec,.contact-sec{padding:80px 24px;}
+  .bento-intro,.cakes-header{grid-template-columns:1fr;gap:20px;}
+  .bento-grid{grid-template-columns:1fr;}
+  .about-inner{grid-template-columns:1fr;gap:60px;}
+  .about-visual{height:320px;}
+  .features-strip{grid-template-columns:1fr 1fr;}
+  .cake-item{grid-template-columns:32px 1fr auto;}
+  .cake-item-arrow{display:none;}
+  footer{padding:28px 24px;flex-direction:column;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<canvas id="bg-canvas"></canvas>
+<a href="https://wa.me/77767553188" class="float-wa" target="_blank">💬</a>
+
+<!-- HEADER -->
+<header id="header">
+  <a href="#" class="logo">Bent<em>oday</em></a>
+  <ul style="display:flex;gap:40px;list-style:none;">
+    <li><a href="#bento">Бенто</a></li>
+    <li><a href="#cakes">Торты</a></li>
+    <li><a href="#about">О нас</a></li>
+    <li><a href="#contact">Заказать</a></li>
+  </ul>
+  <a href="#contact" class="hcta">Заказать торт</a>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-tag">
+      <div class="hero-tag-line"></div>
+      <div class="hero-tag-text">Кондитерская · Алматы</div>
+    </div>
+    <h1 class="hero-title">Bent<em>oday</em></h1>
+    <p class="hero-subtitle">Авторские десерты</p>
+    <p class="hero-desc">Бенто-торты и десерты, которые хочется рассматривать. Каждый торт делается с любовью и вниманием к деталям.</p>
+    <div class="hero-btns">
+      <a href="#bento" class="btn-p">Смотреть меню</a>
+      <a href="#contact" class="btn-s">Заказать</a>
+    </div>
+    <div class="hero-nums">
+      <div><div class="hero-num-val">5</div><div class="hero-num-label">Видов тортов</div></div>
+      <div><div class="hero-num-val">3</div><div class="hero-num-label">Бенто-формата</div></div>
+      <div><div class="hero-num-val">🚚</div><div class="hero-num-label">Доставка</div></div>
+    </div>
+    <div class="scroll-line-wrap">
+      <div class="scroll-line"></div>
+      <div class="scroll-text">Листать</div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-deco-text">B</div>
+    <div class="hero-visual-wrap">
+      <div class="hero-big-circle">
+        <div class="hero-orbit-dot orbit-1"></div>
+        <div class="hero-orbit-dot orbit-2"></div>
+        <div class="hero-orbit-dot orbit-3"></div>
+        <div class="hero-orbit-dot orbit-4"></div>
+      </div>
+      <div class="hero-inner-content">
+        <div class="hero-big-glyph">🎂</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-bar">
+  <div class="mq-track">
+    <span class="mq-item">Бенто-торты</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Медовик</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Дубайский чизкейк</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Блинный торт</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Молочная девочка</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Пломбир</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Доставка по Алматы</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">С любовью</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Bentoday</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Бенто-торты</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Медовик</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Дубайский чизкейк</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Блинный торт</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Молочная девочка</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Пломбир</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Доставка по Алматы</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">С любовью</span><span class="mq-dot"> ✦ </span>
+    <span class="mq-item">Bentoday</span><span class="mq-dot"> ✦ </span>
+  </div>
+</div>
+
+<!-- BENTO -->
+<section class="bento-sec" id="bento">
+  <div class="bento-intro">
+    <div>
+      <div class="s-eyebrow reveal">Меню</div>
+      <h2 class="s-title reveal rd1">Бенто <em>торты</em></h2>
+    </div>
+    <p class="bento-intro-text reveal rd2">Маленькие торты с большим вкусом. Идеальный подарок на любой повод — именины, свидание, просто так.</p>
+  </div>
+
+  <div class="bento-grid">
+    <div class="bento-card reveal rd1">
+      <div class="bento-card-num">01</div>
+      <div class="bento-card-bg-letter">S</div>
+      <div class="bento-img-wrap">
+        <img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=400&q=80" alt="Бенто S">
+      </div>
+      <div class="bento-name">Бенто S</div>
+      <div class="bento-weight">300 грамм</div>
+      <div class="bento-divider"></div>
+      <div class="bento-price">3 500 ₸</div>
+      <div class="bento-price-sub">Маленький · Уютный</div>
+    </div>
+    <div class="bento-card reveal rd2">
+      <div class="bento-card-num">02</div>
+      <div class="bento-card-bg-letter">M</div>
+      <div class="bento-img-wrap">
+        <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&q=80" alt="Бенто M">
+      </div>
+      <div class="bento-name">Бенто M</div>
+      <div class="bento-weight">400 грамм</div>
+      <div class="bento-divider"></div>
+      <div class="bento-price">4 500 ₸</div>
+      <div class="bento-price-sub">Стандарт · Популярный</div>
+    </div>
+    <div class="bento-card reveal rd3">
+      <div class="bento-card-num">03</div>
+      <div class="bento-card-bg-letter">♡</div>
+      <div class="love-tag" style="display:block;text-align:center;margin-bottom:12px;">Love ♡</div>
+      <div class="bento-img-wrap">
+        <img src="https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=400&q=80" alt="Бенто Love">
+      </div>
+      <div class="bento-name">Бенто M Love</div>
+      <div class="bento-weight">400 грамм</div>
+      <div class="bento-divider"></div>
+      <div class="bento-price">5 500 ₸</div>
+      <div class="bento-price-sub">Сердечко · Особенный</div>
+    </div>
+  </div>
+</section>
+
+<!-- CAKES -->
+<section class="cakes-sec" id="cakes">
+  <div class="cakes-header">
+    <div>
+      <div class="s-eyebrow reveal">Торты</div>
+      <h2 class="s-title reveal rd1">Большие <em>торты</em></h2>
+    </div>
+    <p class="cakes-header-right reveal rd2">Классические и авторские торты для особых случаев. Доступны на заказ с доставкой по Алматы.</p>
+  </div>
+  <div class="cakes-list">
+    <div class="cake-item reveal"><span class="cake-item-num">01</span><span class="cake-item-name">Медовик</span><span class="cake-item-price">8 000 ₸</span><span class="cake-item-arrow">→</span></div>
+    <div class="cake-item reveal rd1"><span class="cake-item-num">02</span><span class="cake-item-name">Блинный торт</span><span class="cake-item-price">9 500 ₸</span><span class="cake-item-arrow">→</span></div>
+    <div class="cake-item reveal rd2"><span class="cake-item-num">03</span><span class="cake-item-name">Молочная девочка</span><span class="cake-item-price">8 000 ₸</span><span class="cake-item-arrow">→</span></div>
+    <div class="cake-item reveal rd3"><span class="cake-item-num">04</span><span class="cake-item-name">Пломбир</span><span class="cake-item-price">9 000 ₸</span><span class="cake-item-arrow">→</span></div>
+    <div class="cake-item reveal rd4"><span class="cake-item-num">05</span><span class="cake-item-name">Дубайский чизкейк</span><span class="cake-item-price">18 000 ₸</span><span class="cake-item-arrow">→</span></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<div class="features-strip">
+  <div class="feat-block reveal"><div class="feat-icon">🌸</div><div class="feat-title">Авторский дизайн</div><div class="feat-text">Каждый торт уникален — оформляем под ваш повод и пожелания.</div></div>
+  <div class="feat-block reveal rd1"><div class="feat-icon">✨</div><div class="feat-title">Только свежее</div><div class="feat-text">Готовим день в день. Никакой заморозки, только натуральные ингредиенты.</div></div>
+  <div class="feat-block reveal rd2"><div class="feat-icon">🚚</div><div class="feat-title">Доставка</div><div class="feat-text">Привезём ваш торт аккуратно и вовремя по всей территории Алматы.</div></div>
+  <div class="feat-block reveal rd3"><div class="feat-icon">💬</div><div class="feat-title">Личный подход</div><div class="feat-text">Обсудим детали, поможем выбрать вкус и оформление под ваш вкус.</div></div>
+</div>
+
+<!-- ABOUT -->
+<section class="about-sec" id="about">
+  <div class="about-inner">
+    <div class="about-visual reveal">
+      <div class="about-orb orb-main"></div>
+      <div class="about-orb orb-sm1"></div>
+      <div class="about-orb orb-sm2"></div>
+      <div class="about-big-char">B</div>
+      <div class="about-shadow"></div>
+    </div>
+    <div class="reveal rd2">
+      <div class="s-eyebrow">О кондитерской</div>
+      <h2 class="s-title">Тортики<br><em>с душой</em></h2>
+      <blockquote class="about-quote">"Каждый торт — это маленькое произведение искусства, созданное с любовью и вниманием к деталям."</blockquote>
+      <p class="about-desc">Bentoday — авторская кондитерская в Алматы. Мы специализируемся на бенто-тортах и классических десертах. Работаем на заказ, доставляем по городу. Используем только свежие ингредиенты.</p>
+      <div class="about-grid">
+        <div class="about-stat-card"><div class="about-stat-n">100%</div><div class="about-stat-l">Натуральные ингредиенты</div></div>
+        <div class="about-stat-card"><div class="about-stat-n">♡</div><div class="about-stat-l">С любовью и заботой</div></div>
+        <div class="about-stat-card"><div class="about-stat-n">🎂</div><div class="about-stat-l">Авторский дизайн</div></div>
+        <div class="about-stat-card"><div class="about-stat-n">🚚</div><div class="about-stat-l">Доставка по Алматы</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact-sec" id="contact">
+  <div class="contact-bg">Bentoday</div>
+  <div class="contact-inner">
+    <div class="contact-tag reveal">
+      <div class="contact-tag-line"></div>
+      <div class="contact-tag-text">Заказать торт</div>
+      <div class="contact-tag-line"></div>
+    </div>
+    <h2 class="contact-title reveal rd1">Создадим<br><em>ваш</em> торт</h2>
+    <p class="contact-sub reveal rd2">Пишите в WhatsApp или Instagram — расскажем о вкусах, оформлении и доставке</p>
+    <a href="tel:+77767553188" class="contact-phone reveal rd3">+7 776 755 31 88</a>
+    <div class="contact-btns reveal rd4">
+      <a href="https://wa.me/77767553188" target="_blank" class="btn-wa">💬 WhatsApp</a>
+      <a href="https://www.instagram.com/bentoday.almaty" target="_blank" class="btn-s">@bentoday.almaty</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="f-logo">Bent<em>oday</em></div>
+  <div class="f-links">
+    <a href="#bento">Бенто</a>
+    <a href="#cakes">Торты</a>
+    <a href="#about">О нас</a>
+    <a href="#contact">Заказать</a>
+    <a href="https://www.instagram.com/bentoday.almaty" target="_blank">Instagram</a>
+  </div>
+  <div class="f-copy">© 2025 Bentoday · Алматы</div>
+</footer>
+
+<script>
+// CURSOR
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursorRing');
+let mx = 0, my = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+});
+setInterval(() => { cursorRing.style.left = mx + 'px'; cursorRing.style.top = my + 'px'; }, 60);
+document.querySelectorAll('a,button,.bento-card,.cake-item,.feat-block').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.style.width='18px'; cursor.style.height='18px'; cursorRing.style.width='56px'; cursorRing.style.height='56px'; });
+  el.addEventListener('mouseleave', () => { cursor.style.width='10px'; cursor.style.height='10px'; cursorRing.style.width='36px'; cursorRing.style.height='36px'; });
+});
+
+// CANVAS PARTICLES
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize(); window.addEventListener('resize', resize);
+let mouse = {x:-999, y:-999};
+document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+class P {
+  constructor() { this.init(); }
+  init() {
+    this.x = Math.random() * W; this.y = Math.random() * H;
+    this.r = Math.random() * 1.4 + 0.2;
+    this.vx = (Math.random()-.5) * 0.25; this.vy = (Math.random()-.5) * 0.25;
+    this.a = Math.random() * 0.35 + 0.03;
+    this.baseA = this.a;
+    this.c = Math.random() > 0.55 ? '#F2A7BE' : '#F5EEF0';
+    this.ph = Math.random() * Math.PI * 2;
+    this.ps = Math.random() * 0.015 + 0.004;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    this.ph += this.ps;
+    this.a = this.baseA + Math.sin(this.ph) * 0.08;
+    const dx = this.x - mouse.x, dy = this.y - mouse.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 130) { const f = (130-d)/130; this.x += (dx/d)*f*1.8; this.y += (dy/d)*f*1.8; }
+    if (this.x < 0) this.x = W; if (this.x > W) this.x = 0;
+    if (this.y < 0) this.y = H; if (this.y > H) this.y = 0;
+  }
+  draw() {
+    ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+    ctx.fillStyle = this.c; ctx.globalAlpha = this.a; ctx.fill();
+  }
+}
+
+const particles = Array.from({length:160}, () => new P());
+
+function drawConnections() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < 90) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = '#F2A7BE';
+        ctx.globalAlpha = (1 - d/90) * 0.05;
+        ctx.lineWidth = 0.4;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => { p.update(); p.draw(); });
+  drawConnections();
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animate);
+}
+animate();
+
+// HEADER SCROLL
+window.addEventListener('scroll', () => {
+  document.getElementById('header').classList.toggle('scrolled', window.scrollY > 60);
+});
+
+// REVEAL
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => { if (e.isIntersecting) setTimeout(() => e.target.classList.add('visible'), i * 70); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// SMOOTH SCROLL
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) t.scrollIntoView({behavior:'smooth'});
+  });
+});
+</script>
+</body>
+</html>
